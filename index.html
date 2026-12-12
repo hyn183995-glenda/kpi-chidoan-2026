@@ -249,7 +249,17 @@ function openTask(id){
   if(isAdmin()){
     $('#ed').onclick=()=>editTask(t);
     $('#dup').onclick=()=>{const c=Object.assign({},t,{id:'',bd:shift(t.bd),han:shift(t.han),ht:'',td:0,cl:''});editTask(c)};
-    $('#del').onclick=e=>{if(confirm('Xóa việc "'+t.ten+'"?'))run('deleteTask',[id],()=>{d.close();toast('Đã xóa');load(1)},e.target)};
+    $('#del').onclick=async e=>{
+      if(!confirm('Xóa việc "'+t.ten+'"?'))return;
+      const b=e.target;b.disabled=true;
+      try{await api('deleteTask',[id,false])}
+      catch(er){
+        if(er.code==='EVID'&&confirm(er.message+' Xóa việc sẽ xóa luôn các minh chứng này. Tiếp tục?')){
+          try{await api('deleteTask',[id,true])}catch(e2){b.disabled=false;toast(e2.message,1);return}
+        }else{b.disabled=false;if(er.code==='AUTH'){logout();showLogin(er.message)}else if(er.code!=='EVID')toast(er.message,1);return}
+      }
+      d.close();toast('Đã xóa');load(1);
+    };
   }
 }
 function shift(s){if(!s)return '';const [y,m,d]=s.split('-').map(Number);const l=new Date(y,m+1,0).getDate();const x=new Date(y,m,Math.min(d,l));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
